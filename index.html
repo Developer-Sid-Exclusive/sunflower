@@ -1,0 +1,1990 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Sunflower🌻 — Velvet Sun Atelier by Sid</title>
+
+  <!-- Google Fonts: Cormorant Garamond, Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Google Material Symbols Rounded -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,1,0" />
+
+  <!-- GSAP for 60fps Sunflower Tap Bloom -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            jakarta: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            obsidian: {
+              950: '#0B0805',
+              900: '#130E09',
+              800: '#1E160E',
+              700: '#2D2216',
+            },
+            gold: {
+              100: '#FFF7D6',
+              200: '#FFE89E',
+              300: '#FFD25A',
+              400: '#F5B82E',
+              500: '#D99316',
+              600: '#A86B0A',
+            },
+            ivory: {
+              50: '#FCF9F2',
+              100: '#F5EFE0',
+              200: '#E8DEC6',
+            }
+          },
+          animation: {
+            'orbit-slow': 'spin 40s linear infinite',
+            'orbit-reverse': 'spin 55s linear infinite reverse',
+            'breathe': 'breathe 5s ease-in-out infinite',
+            'shimmer': 'shimmer 3s linear infinite',
+          },
+          keyframes: {
+            breathe: {
+              '0%, 100%': { transform: 'scale(1)', opacity: '0.75' },
+              '50%': { transform: 'scale(1.06)', opacity: '1' },
+            },
+            shimmer: {
+              '0%': { backgroundPosition: '-200% center' },
+              '100%': { backgroundPosition: '200% center' },
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* ===================================================================== */
+    /* LANDING STAGE: SUNFLOWER TAP — SMOOTH 60FPS THEME TOKENS              */
+    /* ===================================================================== */
+    #tapLandingStage {
+      --tap-bg-1: #1d5c42;
+      --tap-bg-2: #0f3827;
+      --tap-bg-3: #071f16;
+      --tap-glow: rgba(255, 196, 20, 0.28);
+      --tap-text: #fff7dc;
+      --tap-surface: rgba(255, 255, 255, 0.1);
+      --tap-border: rgba(255, 255, 255, 0.16);
+      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+      color: var(--tap-text);
+      background: radial-gradient(circle at 50% 45%, var(--tap-bg-1), var(--tap-bg-2) 52%, var(--tap-bg-3));
+      user-select: none;
+      transition: background 0.6s ease, color 0.4s ease, opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #tapLandingStage[data-mood="day"] {
+      --tap-bg-1: #8fd3ff;
+      --tap-bg-2: #cbeeff;
+      --tap-bg-3: #fff5cc;
+      --tap-glow: rgba(255, 205, 50, 0.45);
+      --tap-text: #163b5c;
+      --tap-surface: rgba(255, 255, 255, 0.55);
+      --tap-border: rgba(22, 59, 92, 0.14);
+    }
+
+    #tapLandingStage[data-mood="dusk"] {
+      --tap-bg-1: #5a3869;
+      --tap-bg-2: #2b2352;
+      --tap-bg-3: #12122b;
+      --tap-glow: rgba(255, 158, 68, 0.3);
+      --tap-text: #fff0db;
+      --tap-surface: rgba(255, 255, 255, 0.1);
+      --tap-border: rgba(255, 255, 255, 0.16);
+    }
+
+    #tapLandingStage.landing-exit {
+      opacity: 0;
+      transform: scale(1.04);
+      pointer-events: none;
+    }
+
+    #tapFxCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 45;
+    }
+
+    .tap-stage-wrap {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: min(420px, 80vw);
+      aspect-ratio: 1;
+    }
+
+    .tap-halo {
+      position: absolute;
+      inset: -6%;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--tap-glow) 0%, transparent 65%);
+      pointer-events: none;
+      animation: tapBreathe 4.5s ease-in-out infinite;
+    }
+
+    @keyframes tapBreathe {
+      0%, 100% { transform: scale(0.95); opacity: 0.75; }
+      50% { transform: scale(1.08); opacity: 1; }
+    }
+
+    #tapFlower {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      cursor: pointer;
+      filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.28));
+      -webkit-tap-highlight-color: transparent;
+      outline: none;
+    }
+
+    #tapFlower:focus-visible {
+      filter: drop-shadow(0 0 0 4px #fff) drop-shadow(0 18px 24px rgba(0, 0, 0, 0.3));
+    }
+
+    .tap-pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--tap-border);
+      background: var(--tap-surface);
+      color: var(--tap-text);
+      font: 600 0.85rem/1 "Plus Jakarta Sans", system-ui, sans-serif;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.25s ease;
+    }
+
+    .tap-pill-btn:active {
+      transform: scale(0.95);
+    }
+
+    .tap-hint-pill {
+      padding: 9px 18px;
+      border-radius: 999px;
+      border: 1px solid var(--tap-border);
+      background: var(--tap-surface);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      font-size: 0.88rem;
+      font-weight: 600;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    .tap-counter {
+      font-size: 0.82rem;
+      font-weight: 600;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .tap-counter.show {
+      opacity: 0.88;
+      transform: translateY(0);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .tap-halo { animation: none; }
+      #tapFxCanvas { display: none; }
+    }
+
+    /* ===================================================================== */
+    /* VELVET SUN ATELIER STYLES                                             */
+    /* ===================================================================== */
+    .material-symbols-rounded {
+      font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      vertical-align: middle;
+    }
+
+    /* Subtle Atelier Grain Overlay */
+    .grain-overlay {
+      background-image: radial-gradient(rgba(245, 184, 46, 0.06) 1px, transparent 0);
+      background-size: 28px 28px;
+    }
+
+    /* Metallic Liquid Gold Text */
+    .gold-foil-text {
+      background: linear-gradient(120deg, #FFE89E 0%, #F5B82E 35%, #FFF7D6 55%, #D99316 80%, #FFE89E 100%);
+      background-size: 220% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: shimmer 6s linear infinite;
+    }
+    html:not(.dark) .gold-foil-text {
+      background: linear-gradient(120deg, #A86B0A 0%, #D99316 40%, #F5B82E 60%, #8A5205 100%);
+      background-size: 220% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* Luxury Glass Panel */
+    .atelier-panel {
+      background: rgba(22, 16, 10, 0.76);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+    }
+    html:not(.dark) .atelier-panel {
+      background: rgba(252, 249, 242, 0.84);
+    }
+
+    /* View Stage Transitions */
+    .stage-view {
+      opacity: 0;
+      transform: translateY(18px) scale(0.985);
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      visibility: hidden;
+    }
+    .stage-view.active {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+      position: relative;
+      visibility: visible;
+    }
+
+    /* Quote Card Shuffle Animation */
+    .deck-card {
+      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
+    }
+    .deck-card.exit-left {
+      transform: translateX(-60px) rotate(-6deg) scale(0.95);
+      opacity: 0;
+    }
+    .deck-card.enter-right {
+      transform: translateX(60px) rotate(6deg) scale(0.95);
+      opacity: 0;
+    }
+
+    /* Cursor Spotlight */
+    #cursorSpotlight {
+      background: radial-gradient(520px circle at var(--x, 50%) var(--y, 50%), rgba(245, 184, 46, 0.13), transparent 65%);
+    }
+    html:not(.dark) #cursorSpotlight {
+      background: radial-gradient(520px circle at var(--x, 50%) var(--y, 50%), rgba(217, 147, 22, 0.12), transparent 65%);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(245, 184, 46, 0.35); border-radius: 999px; }
+  </style>
+</head>
+
+<body class="bg-ivory-50 dark:bg-obsidian-950 text-obsidian-900 dark:text-ivory-50 font-sans antialiased min-h-screen overflow-x-hidden transition-colors duration-500 selection:bg-gold-400 selection:text-obsidian-950">
+
+  <!-- ===================================================================== -->
+  <!-- HOME / LANDING STAGE: INTERACTIVE 60FPS SUNFLOWER TAP SANCTUARY       -->
+  <!-- ===================================================================== -->
+  <canvas id="tapFxCanvas"></canvas>
+
+  <section id="tapLandingStage" class="fixed inset-0 z-40 min-h-[100svh] grid place-items-center overflow-hidden">
+    <!-- Top-Left Minimal Brand Signature -->
+    <div class="fixed top-4 left-4 sm:top-5 sm:left-6 z-50 flex items-center gap-2.5 pointer-events-none">
+      <div class="w-9 h-9 rounded-full border border-white/20 bg-white/10 backdrop-blur-md flex items-center justify-center">
+        <span class="material-symbols-rounded text-lg text-gold-300">flare</span>
+      </div>
+      <div>
+        <span class="font-display text-xl font-bold tracking-[0.14em] uppercase leading-none block">Solaris</span>
+        <span class="text-[9px] uppercase tracking-[0.26em] opacity-75 font-medium">Velvet Sun Atelier By SID</span>
+      </div>
+    </div>
+
+    <!-- Top-Right Mood & Sound Controls -->
+    <div class="fixed top-4 right-4 sm:top-5 sm:right-6 z-50 flex items-center gap-2">
+      <button class="tap-pill-btn" id="tapMoodBtn" aria-label="Switch sky mood">Garden</button>
+      <button class="tap-pill-btn" id="tapSoundBtn" aria-pressed="true" aria-label="Toggle chime sound">Sound: On</button>
+    </div>
+
+    <!-- Center Interactive 60fps Sunflower -->
+    <div class="tap-stage-wrap -mt-6">
+      <div class="tap-halo"></div>
+      <svg id="tapFlower" viewBox="-250 -250 500 500" role="button" tabindex="0" aria-label="Tap to bloom sunflower">
+        <defs>
+          <linearGradient id="tapFrontGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffe46b" />
+            <stop offset="55%" stop-color="#ffc414" />
+            <stop offset="100%" stop-color="#e88a0c" />
+          </linearGradient>
+          <linearGradient id="tapBackGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffb61e" />
+            <stop offset="100%" stop-color="#c96408" />
+          </linearGradient>
+          <radialGradient id="tapCenterGrad" cx="42%" cy="38%" r="65%">
+            <stop offset="0%" stop-color="#693619" />
+            <stop offset="65%" stop-color="#47210d" />
+            <stop offset="100%" stop-color="#2b1206" />
+          </radialGradient>
+        </defs>
+        <g id="tapHead">
+          <g id="tapBack"></g>
+          <g id="tapFront"></g>
+          <circle r="102" fill="url(#tapCenterGrad)" />
+          <circle r="102" fill="none" stroke="#85451d" stroke-width="2" opacity="0.5" />
+          <g id="tapSeeds"></g>
+        </g>
+      </svg>
+    </div>
+
+    <!-- Bottom HUD: Tap Hint, Bloom Counter & Enter Atelier CTA -->
+    <div class="fixed bottom-6 sm:bottom-8 inset-x-0 z-50 flex flex-col items-center gap-3 px-4 pointer-events-none">
+      <div class="flex flex-col items-center gap-1.5">
+        <div class="tap-hint-pill" id="tapHint">Tap the sunflower to bloom</div>
+        <div class="tap-counter" id="tapCounter"></div>
+      </div>
+
+      <button
+        id="enterGatewayBtn"
+        type="button"
+        class="pointer-events-auto group px-7 py-3 rounded-full bg-gradient-to-r from-gold-300 via-gold-400 to-gold-500 hover:brightness-110 text-obsidian-950 font-jakarta font-bold text-sm tracking-wide shadow-[0_10px_32px_rgba(245,184,46,0.4)] transition-all duration-300 hover:scale-[1.03] active:scale-95 flex items-center gap-2"
+      >
+        <span>Enter the Atelier</span>
+        <span class="material-symbols-rounded text-lg transition-transform duration-300 group-hover:translate-x-1">east</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- VELVET SUN ATELIER SHELL (REVEALED AFTER LEAVING LANDING STAGE)       -->
+  <!-- ===================================================================== -->
+  <div id="atelierShell" class="hidden">
+
+    <!-- Interactive Starlight / Golden Dust Canvas -->
+    <canvas id="solarCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+
+    <!-- Subtle Dot-Grid Atelier Texture -->
+    <div class="fixed inset-0 grain-overlay pointer-events-none z-0"></div>
+
+    <!-- Volumetric Cursor Spotlight -->
+    <div id="cursorSpotlight" class="fixed inset-0 pointer-events-none z-0 transition-opacity duration-300"></div>
+
+    <!-- =================================================================== -->
+    <!-- CINEMATIC CURTAIN / SOLAR FLARE WELCOME CEREMONY OVERLAY            -->
+    <!-- =================================================================== -->
+    <div id="ceremonyOverlay" class="fixed inset-0 z-50 pointer-events-none opacity-0 transition-opacity duration-700 flex items-center justify-center bg-obsidian-950/95 backdrop-blur-xl">
+      <div id="ceremonyContent" class="text-center px-6 transform scale-90 transition-all duration-700">
+        <div class="relative inline-flex items-center justify-center w-24 h-24 mb-6">
+          <div class="absolute inset-0 rounded-full border border-gold-400/50 animate-ping"></div>
+          <div class="w-20 h-20 rounded-full bg-gradient-to-br from-gold-300 to-gold-600 flex items-center justify-center shadow-[0_0_50px_rgba(245,184,46,0.65)]">
+            <span class="material-symbols-rounded text-4xl text-obsidian-950">wb_sunny</span>
+          </div>
+        </div>
+        <p class="text-[11px] uppercase tracking-[0.38em] text-gold-300 font-semibold mb-3">The Atelier Opens For</p>
+        <h2 id="ceremonyName" class="font-display text-5xl sm:text-7xl font-bold gold-foil-text italic">Radiant Soul</h2>
+        <p id="ceremonyTagline" class="mt-3 text-sm text-ivory-200/70 tracking-wide">Preparing your golden oracle...</p>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- MINIMAL TOP HEADER BAR                                              -->
+    <!-- =================================================================== -->
+    <header class="fixed top-0 left-0 right-0 z-30 px-4 sm:px-8 py-4">
+      <div class="max-w-6xl mx-auto flex items-center justify-between">
+        <!-- Atelier Wordmark -->
+        <button id="brandResetBtn" class="flex items-center gap-3 group text-left" title="Return to Gateway">
+          <div class="w-10 h-10 rounded-full border border-gold-400/50 bg-gold-400/10 flex items-center justify-center text-gold-500 dark:text-gold-300 group-hover:rotate-90 transition-transform duration-700">
+            <span class="material-symbols-rounded text-xl">flare</span>
+          </div>
+          <div>
+            <span class="font-display text-2xl font-bold tracking-[0.14em] uppercase leading-none block">Solaris</span>
+            <span class="text-[9px] uppercase tracking-[0.3em] text-gold-600 dark:text-gold-400/80 font-medium">Sunflower Atelier By SID</span>
+          </div>
+        </button>
+
+        <!-- Active Guest Pill (Visible once inside Atelier) -->
+        <div id="guestStatusPill" class="hidden md:flex items-center gap-2.5 px-4 py-1.5 rounded-full atelier-panel border border-gold-400/30 shadow-lg">
+          <span class="w-2 h-2 rounded-full bg-gold-400 animate-pulse"></span>
+          <span class="text-xs text-obsidian-700 dark:text-ivory-200/70">Honored Guest:</span>
+          <span id="headerGuestName" class="text-xs font-semibold text-gold-600 dark:text-gold-300 tracking-wide"></span>
+          <button id="headerEditNameBtn" class="ml-1 text-obsidian-700/60 dark:text-ivory-200/60 hover:text-gold-500 transition-colors" title="Change Name" aria-label="Change Name">
+            <span class="material-symbols-rounded text-sm">edit</span>
+          </button>
+          <span class="h-3 w-px bg-gold-400/30 mx-0.5"></span>
+          <span class="text-[11px] italic text-obsidian-700/60 dark:text-ivory-200/50">from Sid</span>
+        </div>
+
+        <!-- Right Utility Controls -->
+        <div class="flex items-center gap-2">
+          <button id="returnToTapBtn" class="h-10 px-3 sm:px-3.5 rounded-full atelier-panel border border-gold-400/25 hover:border-gold-400/60 flex items-center justify-center gap-1.5 text-gold-600 dark:text-gold-300 text-xs font-semibold transition-all active:scale-95" title="Return to Sunflower Tap Home">
+            <span class="material-symbols-rounded text-lg">local_florist</span>
+            <span class="hidden sm:inline">Tap Bloom</span>
+          </button>
+          <button id="audioToggleBtn" class="w-10 h-10 rounded-full atelier-panel border border-gold-400/25 hover:border-gold-400/60 flex items-center justify-center text-gold-600 dark:text-gold-300 transition-all active:scale-95" title="Toggle Chimes">
+            <span id="audioIcon" class="material-symbols-rounded text-lg">volume_up</span>
+          </button>
+          <button id="themeToggleBtn" class="w-10 h-10 rounded-full atelier-panel border border-gold-400/25 hover:border-gold-400/60 flex items-center justify-center text-gold-600 dark:text-gold-300 transition-all active:scale-95" title="Switch Nocturne / Ivory Mode">
+            <span id="themeIcon" class="material-symbols-rounded text-lg">light_mode</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- =================================================================== -->
+    <!-- STAGE 0: FULL-SCREEN INTERACTIVE BLOOM GATEWAY (NAME ENTRY RITUAL)  -->
+    <!-- =================================================================== -->
+    <section id="gatewayStage" class="relative z-10 min-h-screen flex flex-col items-center justify-center px-4 sm:px-6 pt-24 pb-12 transition-all duration-700">
+      <div class="max-w-xl w-full text-center relative">
+
+        <!-- Live Blooming Sunflower Emblem (Expands as you type your name!) -->
+        <div class="relative w-52 h-52 sm:w-60 sm:h-60 mx-auto mb-6 flex items-center justify-center">
+          <!-- Concentric Astrolabe Rings -->
+          <div class="absolute inset-0 rounded-full border border-gold-400/25 animate-orbit-slow">
+            <span class="absolute -top-1 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-gold-400 shadow-[0_0_12px_#F5B82E]"></span>
+          </div>
+          <div class="absolute inset-4 rounded-full border border-dashed border-gold-400/30 animate-orbit-reverse"></div>
+          <div id="gatewayGlow" class="absolute inset-8 rounded-full bg-gold-400/20 blur-2xl transition-all duration-500"></div>
+
+          <!-- Procedural Blooming SVG Sunflower -->
+          <svg id="gatewayBloomSvg" viewBox="0 0 260 260" class="relative z-10 w-44 h-44 sm:w-52 sm:h-52 transition-transform duration-500">
+            <defs>
+              <linearGradient id="velvetPetal" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#FFF7D6" />
+                <stop offset="45%" stop-color="#F5B82E" />
+                <stop offset="100%" stop-color="#9A5B06" />
+              </linearGradient>
+              <radialGradient id="noirCore" cx="45%" cy="40%" r="60%">
+                <stop offset="0%" stop-color="#4A2C11" />
+                <stop offset="70%" stop-color="#211206" />
+                <stop offset="100%" stop-color="#0E0703" />
+              </radialGradient>
+            </defs>
+            <g id="gatewayPetals" class="origin-center transition-transform duration-500"></g>
+            <circle cx="130" cy="130" r="40" fill="url(#noirCore)" stroke="#D99316" stroke-width="2" />
+            <g id="gatewaySeeds"></g>
+          </svg>
+        </div>
+
+        <!-- Editorial Headline -->
+        <p class="text-[11px] uppercase tracking-[0.34em] text-gold-600 dark:text-gold-400 font-semibold mb-3 flex items-center justify-center gap-2">
+          <span class="w-6 h-[1px] bg-gold-400/50"></span>
+          Botanical Oracle of Light
+          <span class="w-6 h-[1px] bg-gold-400/50"></span>
+        </p>
+
+        <h1 class="font-display text-4xl sm:text-6xl font-bold leading-[1.05] tracking-tight mb-4">
+          Inscribe Your Name.<br />
+          <span class="italic gold-foil-text">Awaken the Sun.</span>
+        </h1>
+
+        <p class="text-sm sm:text-base text-obsidian-700/75 dark:text-ivory-200/65 max-w-md mx-auto mb-8 leading-relaxed">
+          Watch the golden petals unfurl with every letter you type, then step inside your private sunflower sanctuary.
+        </p>
+
+        <!-- Minimalist Atelier Input Form -->
+        <form id="atelierEntryForm" class="atelier-panel border border-gold-400/35 rounded-3xl p-4 sm:p-5 shadow-2xl shadow-black/25">
+          <div class="relative flex items-center border-b border-gold-400/30 pb-2 mb-4">
+            <span class="material-symbols-rounded text-gold-500 dark:text-gold-400 mr-3 text-xl">ink_pen</span>
+            <input
+              id="guestNameInput"
+              type="text"
+              maxlength="30"
+              autocomplete="given-name"
+              placeholder="Type your name here..."
+              class="w-full bg-transparent text-lg sm:text-xl font-display italic tracking-wide text-obsidian-950 dark:text-ivory-50 placeholder-obsidian-700/40 dark:placeholder-ivory-200/35 focus:outline-none py-1.5"
+            />
+            <span id="bloomMeterBadge" class="text-[10px] font-mono uppercase tracking-widest px-2.5 py-1 rounded-full bg-gold-400/15 text-gold-600 dark:text-gold-300 whitespace-nowrap ml-2">
+              0% Bloom
+            </span>
+          </div>
+
+          <!-- Aura Selector Row -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button type="button" data-aura="radiance" class="aura-chip active px-3 py-1.5 rounded-full text-[11px] font-semibold tracking-wide bg-gold-400 text-obsidian-950 transition-all">
+                Radiance
+              </button>
+              <button type="button" data-aura="resilience" class="aura-chip px-3 py-1.5 rounded-full text-[11px] font-semibold tracking-wide bg-gold-400/10 text-obsidian-800 dark:text-ivory-200 hover:bg-gold-400/20 transition-all">
+                Resilience
+              </button>
+              <button type="button" data-aura="serenity" class="aura-chip px-3 py-1.5 rounded-full text-[11px] font-semibold tracking-wide bg-gold-400/10 text-obsidian-800 dark:text-ivory-200 hover:bg-gold-400/20 transition-all">
+                Serenity
+              </button>
+              <button type="button" data-aura="mystique" class="aura-chip px-3 py-1.5 rounded-full text-[11px] font-semibold tracking-wide bg-gold-400/10 text-obsidian-800 dark:text-ivory-200 hover:bg-gold-400/20 transition-all">
+                Mystique
+              </button>
+            </div>
+
+            <button
+              type="submit"
+              class="w-full sm:w-auto px-6 py-2.5 rounded-full bg-gradient-to-r from-gold-400 via-gold-300 to-gold-500 hover:brightness-110 text-obsidian-950 font-semibold text-sm shadow-[0_0_25px_rgba(245,184,46,0.35)] transition-all active:scale-95 flex items-center justify-center gap-2"
+            >
+              <span>Enter Atelier</span>
+              <span class="material-symbols-rounded text-lg">east</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- MAIN ATELIER WORKSPACE (POST-WELCOME MULTI-VIEW ARCHITECTURE)       -->
+    <!-- =================================================================== -->
+    <main id="atelierWorkspace" class="hidden relative z-10 min-h-screen pt-24 pb-32 px-4 sm:px-8">
+      <div class="max-w-5xl mx-auto relative">
+
+        <!-- ============================================================= -->
+        <!-- VIEW 1: THE ORACLE (GRAND WELCOME & INTERACTIVE QUOTE DECK)   -->
+        <!-- ============================================================= -->
+        <section id="view-oracle" class="stage-view active">
+          <!-- Grand Editorial Welcome Header -->
+          <div class="text-center mb-10">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-gold-400/35 bg-gold-400/10 text-gold-600 dark:text-gold-300 text-[11px] font-semibold uppercase tracking-[0.25em] mb-4">
+              <span class="material-symbols-rounded text-sm">auto_awesome</span>
+              <span id="oracleTimeLabel">Solar Greeting</span>
+            </div>
+
+            <h2 class="font-display text-4xl sm:text-6xl font-bold leading-tight mb-3">
+              <span id="oracleWelcomePrefix">Welcome to the Light,</span>
+              <span id="oracleUserName" class="italic gold-foil-text">Guest</span>
+            </h2>
+
+            <p id="oracleArchetypeDesc" class="text-sm sm:text-base text-obsidian-700/75 dark:text-ivory-200/70 max-w-2xl mx-auto">
+              Your sunflower archetype awaits.
+            </p>
+
+            <!-- Archetype & Golden Angle Metrics Strip -->
+            <div class="mt-6 inline-flex flex-wrap items-center justify-center gap-4 sm:gap-6 px-6 py-3 rounded-2xl atelier-panel border border-gold-400/25">
+              <div class="flex items-center gap-2 text-left">
+                <span class="material-symbols-rounded text-gold-500 dark:text-gold-400">crown</span>
+                <div>
+                  <span class="block text-[10px] uppercase tracking-widest text-obsidian-700/55 dark:text-ivory-200/50">Solar Archetype</span>
+                  <span id="archetypeName" class="text-xs sm:text-sm font-semibold text-obsidian-950 dark:text-gold-200">The Sovereign Sun</span>
+                </div>
+              </div>
+              <div class="hidden sm:block w-[1px] h-7 bg-gold-400/25"></div>
+              <div class="flex items-center gap-2 text-left">
+                <span class="material-symbols-rounded text-gold-500 dark:text-gold-400">cyclone</span>
+                <div>
+                  <span class="block text-[10px] uppercase tracking-widest text-obsidian-700/55 dark:text-ivory-200/50">Golden Frequency</span>
+                  <span id="goldenAngleStat" class="text-xs sm:text-sm font-semibold text-obsidian-950 dark:text-gold-200">137.5° Spiral</span>
+                </div>
+              </div>
+              <div class="hidden sm:block w-[1px] h-7 bg-gold-400/25"></div>
+              <div class="flex items-center gap-2 text-left">
+                <span class="material-symbols-rounded text-gold-500 dark:text-gold-400">local_florist</span>
+                <div>
+                  <span class="block text-[10px] uppercase tracking-widest text-obsidian-700/55 dark:text-ivory-200/50">Active Aura</span>
+                  <span id="activeAuraStat" class="text-xs sm:text-sm font-semibold capitalize text-obsidian-950 dark:text-gold-200">Radiance</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tactile Editorial Quote Deck -->
+          <div class="relative max-w-3xl mx-auto">
+            <!-- Stacked Back Cards for Depth -->
+            <div class="absolute -inset-x-3 top-4 bottom-0 rounded-[2rem] bg-gold-400/10 border border-gold-400/20 -rotate-1 pointer-events-none"></div>
+            <div class="absolute -inset-x-1.5 top-2 bottom-0 rounded-[2rem] bg-gold-400/5 border border-gold-400/25 rotate-1 pointer-events-none"></div>
+
+            <!-- Active Quote Card -->
+            <article id="oracleQuoteCard" class="deck-card relative rounded-[2rem] atelier-panel border border-gold-400/45 p-7 sm:p-11 shadow-2xl shadow-black/30 overflow-hidden">
+              <!-- Corner Filigree -->
+              <div class="absolute top-0 right-0 w-40 h-40 bg-gradient-to-bl from-gold-400/15 to-transparent pointer-events-none"></div>
+
+              <!-- Card Header -->
+              <div class="flex items-center justify-between gap-3 mb-7">
+                <div class="flex items-center gap-2">
+                  <span class="material-symbols-rounded text-gold-500 dark:text-gold-400 text-xl">format_quote</span>
+                  <span id="deckCardLabel" class="text-[11px] font-semibold uppercase tracking-[0.22em] text-gold-600 dark:text-gold-300">Oracle Card I</span>
+                </div>
+
+                <!-- Quick Aura Switcher inside Deck -->
+                <div class="flex items-center gap-1 bg-gold-400/10 p-1 rounded-full border border-gold-400/20">
+                  <button data-quick-aura="radiance" class="quick-aura-btn px-2.5 py-1 rounded-full text-[10px] font-semibold transition-all">Rad</button>
+                  <button data-quick-aura="resilience" class="quick-aura-btn px-2.5 py-1 rounded-full text-[10px] font-semibold transition-all">Res</button>
+                  <button data-quick-aura="serenity" class="quick-aura-btn px-2.5 py-1 rounded-full text-[10px] font-semibold transition-all">Ser</button>
+                  <button data-quick-aura="mystique" class="quick-aura-btn px-2.5 py-1 rounded-full text-[10px] font-semibold transition-all">Mys</button>
+                </div>
+              </div>
+
+              <!-- Main Quote Text -->
+              <blockquote id="oracleQuoteText" class="font-display text-2xl sm:text-4xl font-semibold leading-snug italic text-obsidian-950 dark:text-ivory-50 mb-8 min-h-[120px] flex items-center">
+                "Your personalized sunflower oracle is blooming..."
+              </blockquote>
+
+              <!-- Card Footer Actions -->
+              <div class="flex flex-wrap items-center justify-between gap-3 pt-6 border-t border-gold-400/20">
+                <!-- Prev / Next Shuffle Controls -->
+                <div class="flex items-center gap-2">
+                  <button id="prevQuoteBtn" class="w-11 h-11 rounded-full border border-gold-400/35 hover:bg-gold-400/15 flex items-center justify-center text-obsidian-900 dark:text-gold-200 transition-all active:scale-95" title="Previous Quote">
+                    <span class="material-symbols-rounded">west</span>
+                  </button>
+                  <button id="nextQuoteBtn" class="px-5 h-11 rounded-full bg-gradient-to-r from-gold-400 to-gold-500 hover:brightness-110 text-obsidian-950 font-semibold text-xs sm:text-sm flex items-center gap-2 shadow-lg shadow-gold-500/20 transition-all active:scale-95">
+                    <span>Next Oracle</span>
+                    <span class="material-symbols-rounded text-lg">east</span>
+                  </button>
+                </div>
+
+                <!-- Utility Action Icons -->
+                <div class="flex items-center gap-2">
+                  <button id="speakQuoteBtn" class="w-10 h-10 rounded-full bg-gold-400/10 hover:bg-gold-400/25 text-gold-600 dark:text-gold-300 flex items-center justify-center transition-all active:scale-95" title="Listen to Quote">
+                    <span id="speakIcon" class="material-symbols-rounded text-lg">record_voice_over</span>
+                  </button>
+                  <button id="vaultSaveBtn" class="w-10 h-10 rounded-full bg-gold-400/10 hover:bg-gold-400/25 text-gold-600 dark:text-gold-300 flex items-center justify-center transition-all active:scale-95" title="Save to Golden Vault">
+                    <span id="vaultSaveIcon" class="material-symbols-rounded text-lg">bookmark_add</span>
+                  </button>
+                  <button id="copyOracleBtn" class="w-10 h-10 rounded-full bg-gold-400/10 hover:bg-gold-400/25 text-gold-600 dark:text-gold-300 flex items-center justify-center transition-all active:scale-95" title="Copy Quote">
+                    <span class="material-symbols-rounded text-lg">content_copy</span>
+                  </button>
+                  <button id="exportFoilCardBtn" class="px-4 h-10 rounded-full border border-gold-400/45 hover:bg-gold-400 hover:text-obsidian-950 text-gold-600 dark:text-gold-300 text-xs font-semibold flex items-center gap-1.5 transition-all active:scale-95" title="Download Gold-Foil Keepsake">
+                    <span class="material-symbols-rounded text-base">download</span>
+                    <span class="hidden sm:inline">Gold Card</span>
+                  </button>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- ============================================================= -->
+        <!-- VIEW 2: NAME CONSTELLATION (INTERACTIVE ACROSTIC BLOOM)       -->
+        <!-- ============================================================= -->
+        <section id="view-constellation" class="stage-view">
+          <div class="text-center mb-10">
+            <span class="text-[11px] uppercase tracking-[0.28em] text-gold-600 dark:text-gold-400 font-semibold block mb-2">Botanical Name Reading</span>
+            <h2 class="font-display text-4xl sm:text-5xl font-bold mb-3">
+              The <span id="constellationName" class="italic gold-foil-text">Solar</span> Constellation
+            </h2>
+            <p class="text-sm text-obsidian-700/75 dark:text-ivory-200/65 max-w-lg mx-auto">
+              Select any golden petal node in your name below to reveal its hidden botanical virtue and personal affirmation.
+            </p>
+          </div>
+
+          <!-- Interactive Letter Nodes Bar -->
+          <div id="constellationNodes" class="flex flex-wrap items-center justify-center gap-3 sm:gap-4 mb-10"></div>
+
+          <!-- Spotlight Virtue Card for Selected Letter -->
+          <div class="max-w-2xl mx-auto atelier-panel border border-gold-400/40 rounded-[2rem] p-8 sm:p-10 text-center shadow-2xl relative overflow-hidden">
+            <div class="absolute -top-12 left-1/2 -translate-x-1/2 w-56 h-24 bg-gold-400/20 blur-3xl pointer-events-none"></div>
+            <div id="selectedLetterBadge" class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-gold-300 to-gold-600 text-obsidian-950 font-display text-4xl font-bold flex items-center justify-center shadow-[0_0_30px_rgba(245,184,46,0.4)] mb-5">
+              S
+            </div>
+            <h3 id="selectedVirtueWord" class="font-display text-3xl sm:text-4xl font-bold gold-foil-text mb-3">Sunlit</h3>
+            <p id="selectedVirtueDesc" class="text-base sm:text-lg text-obsidian-800 dark:text-ivory-100/85 leading-relaxed mb-6">
+              Tap any letter above to explore its golden meaning.
+            </p>
+            <div class="inline-flex items-center gap-2 text-xs text-gold-600 dark:text-gold-300/80 uppercase tracking-widest font-medium">
+              <span class="material-symbols-rounded text-base">spa</span>
+              <span id="selectedLetterIndex">Petal 1</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================= -->
+        <!-- VIEW 3: LIVING SUN STUDIO (DRAGGABLE SKY & HELIOTROPISM)      -->
+        <!-- ============================================================= -->
+        <section id="view-studio" class="stage-view">
+          <div class="text-center mb-8">
+            <span class="text-[11px] uppercase tracking-[0.28em] text-gold-600 dark:text-gold-400 font-semibold block mb-2">Interactive Heliotropism Lab</span>
+            <h2 class="font-display text-4xl sm:text-5xl font-bold mb-2">
+              Guide the <span class="italic gold-foil-text">Living Sun</span>
+            </h2>
+            <p class="text-sm text-obsidian-700/75 dark:text-ivory-200/65 max-w-lg mx-auto">
+              Drag or tap anywhere across the night-to-gold sky below. Watch the atelier sunflowers turn toward your light in real time.
+            </p>
+          </div>
+
+          <!-- Interactive Drag Canvas Box -->
+          <div class="atelier-panel border border-gold-400/35 rounded-[2rem] overflow-hidden shadow-2xl">
+            <div id="skyPlayground" class="relative w-full h-[360px] sm:h-[420px] cursor-crosshair select-none touch-none overflow-hidden transition-colors duration-300" style="background: radial-gradient(circle at 50% 28%, #472B08 0%, #160F08 65%, #0A0704 100%);">
+              <!-- Status HUD -->
+              <div class="absolute top-4 left-4 right-4 flex items-center justify-between pointer-events-none z-20">
+                <span id="studioTimeHud" class="px-3.5 py-1.5 rounded-full bg-obsidian-950/65 backdrop-blur-md border border-gold-400/30 text-gold-300 text-xs font-medium flex items-center gap-1.5">
+                  <span class="material-symbols-rounded text-sm">wb_sunny</span>
+                  Zenith Light
+                </span>
+                <button id="scatterWishesBtn" class="pointer-events-auto px-3.5 py-1.5 rounded-full bg-gold-400/20 hover:bg-gold-400 hover:text-obsidian-950 border border-gold-400/40 text-gold-200 text-xs font-semibold flex items-center gap-1.5 transition-all active:scale-95">
+                  <span class="material-symbols-rounded text-sm">auto_awesome</span>
+                  Scatter Golden Seeds
+                </button>
+              </div>
+
+              <!-- Draggable Glowing Sun Orb -->
+              <div id="draggableSun" class="absolute w-16 h-16 -ml-8 -mt-8 rounded-full pointer-events-none z-10 flex items-center justify-center" style="left: 50%; top: 28%;">
+                <div class="absolute inset-0 rounded-full bg-gold-400/40 blur-xl scale-150"></div>
+                <div class="w-12 h-12 rounded-full bg-gradient-to-br from-gold-100 via-gold-300 to-gold-500 shadow-[0_0_40px_rgba(255,210,90,0.85)]"></div>
+              </div>
+
+              <!-- Architectural Sunflowers Row at Bottom -->
+              <div id="studioFlowers" class="absolute bottom-0 left-0 right-0 flex items-end justify-around px-4 sm:px-14 pointer-events-none z-10"></div>
+            </div>
+
+            <div class="px-6 py-4 border-t border-gold-400/20 flex flex-wrap items-center justify-between gap-2 text-xs text-obsidian-700/75 dark:text-ivory-200/65">
+              <span class="flex items-center gap-1.5">
+                <span class="material-symbols-rounded text-base text-gold-500">touch_app</span>
+                Click, drag, or touch the sky to move the sun
+              </span>
+              <span id="studioUserWhisper" class="italic font-display text-sm text-gold-600 dark:text-gold-300">
+                Every flower turns toward your light.
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================= -->
+        <!-- VIEW 4: THE GOLDEN VAULT (SAVED QUOTES COLLECTION)            -->
+        <!-- ============================================================= -->
+        <section id="view-vault" class="stage-view">
+          <div class="text-center mb-10">
+            <span class="text-[11px] uppercase tracking-[0.28em] text-gold-600 dark:text-gold-400 font-semibold block mb-2">Personal Archive</span>
+            <h2 class="font-display text-4xl sm:text-5xl font-bold mb-2">
+              Your <span class="italic gold-foil-text">Golden Vault</span>
+            </h2>
+            <p class="text-sm text-obsidian-700/75 dark:text-ivory-200/65">
+              Every personalized sunflower quote you bookmark is preserved here.
+            </p>
+          </div>
+
+          <div id="vaultGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- =================================================================== -->
+    <!-- FLOATING BOTTOM MATERIAL DOCK NAVIGATION (POST-WELCOME)             -->
+    <!-- =================================================================== -->
+    <nav id="atelierDock" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-30 px-2.5 py-2 rounded-full atelier-panel border border-gold-400/35 shadow-[0_12px_40px_rgba(0,0,0,0.45)] flex items-center gap-1 sm:gap-2">
+      <button data-view="oracle" class="dock-btn active px-4 py-2.5 rounded-full flex items-center gap-2 text-xs font-semibold transition-all bg-gold-400 text-obsidian-950">
+        <span class="material-symbols-rounded text-lg">auto_awesome</span>
+        <span class="hidden sm:inline">Oracle</span>
+      </button>
+      <button data-view="constellation" class="dock-btn px-4 py-2.5 rounded-full flex items-center gap-2 text-xs font-semibold transition-all text-obsidian-800 dark:text-ivory-200 hover:bg-gold-400/15">
+        <span class="material-symbols-rounded text-lg">spa</span>
+        <span class="hidden sm:inline">Name Bloom</span>
+      </button>
+      <button data-view="studio" class="dock-btn px-4 py-2.5 rounded-full flex items-center gap-2 text-xs font-semibold transition-all text-obsidian-800 dark:text-ivory-200 hover:bg-gold-400/15">
+        <span class="material-symbols-rounded text-lg">wb_sunny</span>
+        <span class="hidden sm:inline">Sun Studio</span>
+      </button>
+      <button data-view="vault" class="dock-btn relative px-4 py-2.5 rounded-full flex items-center gap-2 text-xs font-semibold transition-all text-obsidian-800 dark:text-ivory-200 hover:bg-gold-400/15">
+        <span class="material-symbols-rounded text-lg">bookmarks</span>
+        <span class="hidden sm:inline">Vault</span>
+        <span id="dockVaultCount" class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-gold-500 text-obsidian-950 text-[10px] font-bold flex items-center justify-center">0</span>
+      </button>
+    </nav>
+
+    <!-- Toast Container -->
+    <div id="toastStack" class="fixed top-20 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- UNIFIED ENGINE: SUNFLOWER TAP LANDING + VELVET SUN ATELIER            -->
+  <!-- ===================================================================== -->
+  <script>
+    (() => {
+      'use strict';
+
+      /* -------------------------------------------------------------------
+       * 1. SHARED STATE & AUDIO SYNC
+       * ------------------------------------------------------------------- */
+      const state = {
+        name: '',
+        aura: 'radiance',
+        quotes: [],
+        quoteIdx: 0,
+        activeView: 'oracle',
+        audioOn: true,
+        vault: [],
+        atelierInitialized: false
+      };
+
+      try {
+        const saved = localStorage.getItem('solaris_vault_v2');
+        if (saved) state.vault = JSON.parse(saved);
+      } catch (e) {
+        state.vault = [];
+      }
+
+      let sharedAudioCtx = null;
+      function getAudioContext() {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        if (!sharedAudioCtx) sharedAudioCtx = new AC();
+        if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
+        return sharedAudioCtx;
+      }
+
+      function syncAudioUI() {
+        const tapSoundBtn = document.getElementById('tapSoundBtn');
+        const audioIcon = document.getElementById('audioIcon');
+        if (tapSoundBtn) {
+          tapSoundBtn.textContent = state.audioOn ? 'Sound: On' : 'Sound: Off';
+          tapSoundBtn.setAttribute('aria-pressed', String(state.audioOn));
+        }
+        if (audioIcon) {
+          audioIcon.textContent = state.audioOn ? 'volume_up' : 'volume_off';
+        }
+      }
+
+      /* -------------------------------------------------------------------
+       * 2. LANDING STAGE: SUNFLOWER TAP — SMOOTH 60FPS ENGINE
+       * ------------------------------------------------------------------- */
+      const tapEngine = (() => {
+        const $ = (id) => document.getElementById(id);
+        const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const g = window.gsap;
+
+        function addSvg(parentId, tag, attrs) {
+          const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+          for (const k in attrs) el.setAttribute(k, attrs[k]);
+          $(parentId).appendChild(el);
+          return el;
+        }
+
+        // Build 40 layered petals
+        [['tapBack', 'url(#tapBackGrad)', 9], ['tapFront', 'url(#tapFrontGrad)', 0]].forEach(([id, fill, off]) => {
+          for (let i = 0; i < 20; i++) {
+            const wrap = addSvg(id, 'g', { transform: `rotate(${i * 18 + off})` });
+            const p = addSvg(id, 'path', {
+              d: 'M0-70C42-120 34-190 0-232C-34-190-42-120 0-70Z',
+              fill,
+              class: 'tap-petal'
+            });
+            wrap.appendChild(p);
+          }
+        });
+
+        // Build 259 Fibonacci spiral seeds
+        for (let i = 1; i < 260; i++) {
+          const r = 6 * Math.sqrt(i);
+          const a = i * 2.39996;
+          addSvg('tapSeeds', 'circle', {
+            cx: r * Math.cos(a),
+            cy: r * Math.sin(a),
+            r: 2 + i / 130,
+            fill: i > 195 ? '#f59b1a' : i > 110 ? '#c8791f' : '#8f4d18'
+          });
+        }
+
+        // Idle rotation & smooth pointer tilt
+        if (g && !calm) {
+          g.to('#tapBack', { rotation: 360, svgOrigin: '0 0', duration: 95, repeat: -1, ease: 'none' });
+          g.to('#tapFront', { rotation: -360, svgOrigin: '0 0', duration: 150, repeat: -1, ease: 'none' });
+
+          const tiltX = g.quickTo('#tapHead', 'x', { duration: 0.7, ease: 'power2.out' });
+          const tiltY = g.quickTo('#tapHead', 'y', { duration: 0.7, ease: 'power2.out' });
+          const tiltR = g.quickTo('#tapHead', 'rotation', { duration: 0.7, ease: 'power2.out' });
+
+          window.addEventListener('pointermove', (e) => {
+            if (e.pointerType === 'touch') return;
+            if ($('tapLandingStage').classList.contains('hidden')) return;
+            const dx = e.clientX / window.innerWidth - 0.5;
+            const dy = e.clientY / window.innerHeight - 0.5;
+            tiltX(dx * 22);
+            tiltY(dy * 22);
+            tiltR(dx * 12);
+          });
+        }
+
+        // High-performance Canvas Particle Engine
+        const fxCanvas = $('tapFxCanvas');
+        const fxCtx = fxCanvas.getContext('2d');
+        let W = 0, H = 0, dpr = 1;
+
+        function resizeFx() {
+          dpr = Math.min(window.devicePixelRatio || 1, 2);
+          W = window.innerWidth;
+          H = window.innerHeight;
+          fxCanvas.width = W * dpr;
+          fxCanvas.height = H * dpr;
+          fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        resizeFx();
+        window.addEventListener('resize', resizeFx);
+
+        const petals = [];
+        const sparks = [];
+        const ripples = [];
+        const MAX_PETALS = 90;
+        const MAX_SPARKS = 80;
+        const MAX_RIPPLES = 6;
+        let rafId = null;
+
+        function startLoop() {
+          if (!rafId) rafId = requestAnimationFrame(tick);
+        }
+
+        function tick() {
+          fxCtx.clearRect(0, 0, W, H);
+
+          // Draw ripples
+          for (let i = ripples.length - 1; i >= 0; i--) {
+            const r = ripples[i];
+            r.radius += (r.max - r.radius) * 0.1;
+            r.alpha -= 0.024;
+            if (r.alpha <= 0) {
+              ripples.splice(i, 1);
+              continue;
+            }
+            fxCtx.beginPath();
+            fxCtx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+            fxCtx.strokeStyle = `rgba(255, 208, 64, ${r.alpha})`;
+            fxCtx.lineWidth = 2;
+            fxCtx.stroke();
+          }
+
+          // Draw radial pollen sparks
+          for (let i = sparks.length - 1; i >= 0; i--) {
+            const s = sparks[i];
+            s.x += s.vx;
+            s.y += s.vy;
+            s.vx *= 0.94;
+            s.vy *= 0.94;
+            s.alpha -= 0.028;
+            s.size *= 0.96;
+            if (s.alpha <= 0) {
+              sparks.splice(i, 1);
+              continue;
+            }
+            fxCtx.beginPath();
+            fxCtx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+            fxCtx.fillStyle = `rgba(255, 232, 128, ${s.alpha})`;
+            fxCtx.fill();
+          }
+
+          // Draw falling petals
+          for (let i = petals.length - 1; i >= 0; i--) {
+            const p = petals[i];
+            p.y += p.vy;
+            p.x += p.vx + Math.sin(p.y * 0.02 + p.phase) * 0.6;
+            p.rot += p.vrot;
+            if (p.y > H + 40) {
+              petals.splice(i, 1);
+              continue;
+            }
+            fxCtx.save();
+            fxCtx.translate(p.x, p.y);
+            fxCtx.rotate(p.rot);
+            fxCtx.globalAlpha = p.y > H - 100 ? Math.max(0, (H - p.y) / 100) : 0.95;
+            fxCtx.fillStyle = p.color;
+            fxCtx.beginPath();
+            fxCtx.ellipse(0, 0, p.w, p.h, 0, 0, Math.PI * 2);
+            fxCtx.fill();
+            fxCtx.restore();
+          }
+
+          if (petals.length || sparks.length || ripples.length) {
+            rafId = requestAnimationFrame(tick);
+          } else {
+            rafId = null;
+          }
+        }
+
+        function spawnFX(x, y, cx, cy) {
+          if (calm) return;
+
+          if (ripples.length >= MAX_RIPPLES) ripples.shift();
+          ripples.push({ x: cx, y: cy, radius: 95, max: 280, alpha: 0.75 });
+
+          for (let i = 0; i < 12; i++) {
+            if (sparks.length >= MAX_SPARKS) sparks.shift();
+            const a = (Math.PI * 2 * i) / 12 + (Math.random() - 0.5) * 0.4;
+            const speed = 3 + Math.random() * 4.5;
+            sparks.push({
+              x, y,
+              vx: Math.cos(a) * speed,
+              vy: Math.sin(a) * speed,
+              size: 3 + Math.random() * 2.5,
+              alpha: 1
+            });
+          }
+
+          const colors = ['#ffe26a', '#ffc414', '#f59b1a'];
+          for (let i = 0; i < 16; i++) {
+            if (petals.length >= MAX_PETALS) petals.shift();
+            petals.push({
+              x: Math.random() * W,
+              y: -20 - Math.random() * 80,
+              vx: (Math.random() - 0.5) * 1.4,
+              vy: 2.4 + Math.random() * 2.6,
+              rot: Math.random() * Math.PI * 2,
+              vrot: (Math.random() - 0.5) * 0.08,
+              phase: Math.random() * 6,
+              w: 5 + Math.random() * 3,
+              h: 11 + Math.random() * 5,
+              color: colors[i % colors.length]
+            });
+          }
+
+          startLoop();
+        }
+
+        function bloom() {
+          if (!g || calm) return;
+          g.killTweensOf('#tapHead, #tapSeeds, .tap-petal');
+
+          g.fromTo('#tapHead',
+            { scale: 0.9, svgOrigin: '0 0' },
+            { scale: 1, duration: 0.65, ease: 'elastic.out(1.1, 0.45)' }
+          );
+          g.fromTo('#tapSeeds',
+            { scale: 0.85, opacity: 0.6, svgOrigin: '0 0' },
+            { scale: 1, opacity: 1, duration: 0.5, ease: 'back.out(2)' }
+          );
+          g.fromTo('.tap-petal',
+            { scale: 0.35, svgOrigin: '0 0' },
+            { scale: 1, duration: 0.95, ease: 'elastic.out(1, 0.55)', stagger: 0.008 }
+          );
+        }
+
+        const tapNotes = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+        let tapCount = 0;
+
+        function playTapChime() {
+          if (!state.audioOn) return;
+          try {
+            const ac = getAudioContext();
+            if (!ac) return;
+            const now = ac.currentTime;
+            const freq = tapNotes[tapCount % tapNotes.length];
+
+            const osc = ac.createOscillator();
+            const gain = ac.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now);
+            osc.frequency.exponentialRampToValueAtTime(freq * 1.015, now + 0.22);
+
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(0.1, now + 0.018);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+
+            osc.connect(gain);
+            gain.connect(ac.destination);
+            osc.start(now);
+            osc.stop(now + 0.48);
+          } catch (_) {}
+        }
+
+        function triggerBloom(clientX, clientY) {
+          tapCount++;
+          const rect = $('tapFlower').getBoundingClientRect();
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+          const x = clientX ?? cx;
+          const y = clientY ?? cy;
+
+          if (navigator.vibrate) navigator.vibrate(12);
+          playTapChime();
+          bloom();
+          spawnFX(x, y, cx, cy);
+
+          if (tapCount === 1) {
+            $('tapHint').style.opacity = '0';
+            $('tapHint').style.transform = 'translateY(8px)';
+          }
+          $('tapCounter').textContent = `${tapCount} ${tapCount === 1 ? 'bloom' : 'blooms'}`;
+          $('tapCounter').classList.add('show');
+        }
+
+        // Bind flower interactions
+        const flower = $('tapFlower');
+        flower.addEventListener('pointerdown', () => {
+          if (g && !calm) g.to('#tapHead', { scale: 0.9, svgOrigin: '0 0', duration: 0.1, overwrite: 'auto' });
+        });
+        flower.addEventListener('click', (e) => triggerBloom(e.clientX, e.clientY));
+        flower.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            triggerBloom();
+          }
+        });
+
+        // Mood switcher
+        const moods = [
+          { id: '', label: 'Garden' },
+          { id: 'day', label: 'Daylight' },
+          { id: 'dusk', label: 'Dusk' }
+        ];
+        let moodIdx = 0;
+        $('tapMoodBtn').addEventListener('click', () => {
+          moodIdx = (moodIdx + 1) % moods.length;
+          const m = moods[moodIdx];
+          if (m.id) $('tapLandingStage').dataset.mood = m.id;
+          else delete $('tapLandingStage').dataset.mood;
+          $('tapMoodBtn').textContent = m.label;
+        });
+
+        // Sound toggle (synced with Atelier)
+        $('tapSoundBtn').addEventListener('click', () => {
+          state.audioOn = !state.audioOn;
+          syncAudioUI();
+        });
+
+        // Initial welcoming bloom
+        bloom();
+
+        return { bloom, triggerBloom };
+      })();
+
+      /* -------------------------------------------------------------------
+       * 3. VELVET SUN ATELIER — CURATED DATA & AUDIO
+       * ------------------------------------------------------------------- */
+      const ARCHETYPES = [
+        { title: 'The Sovereign Sun', desc: 'You carry a regal, unmistakable warmth that elevates everyone who enters your orbit.' },
+        { title: 'The Golden Alchemist', desc: 'Even in quiet seasons, you turn ordinary hours into luminous, unforgettable gold.' },
+        { title: 'The Midnight Helianthus', desc: 'Rare and magnetic—you hold the memory of sunlight even when the sky turns velvet dark.' },
+        { title: 'The Horizon Seeker', desc: 'Your spirit is wired for expansion, courage, and chasing the brightest possible dawn.' },
+        { title: 'The Amber Poet', desc: 'Graceful, observant, and deeply felt—your presence lingers like late-summer golden hour.' },
+        { title: 'The Steadfast Crown', desc: 'Rooted deeply in grace, you stand tall through shifting winds without ever losing your light.' }
+      ];
+
+      const VIRTUES = {
+        A: ['Aureate', 'Touched with rare, unmistakable golden brilliance that lights up every room you enter.'],
+        B: ['Boundless', 'Your spirit refuses small horizons—like a tall sunflower reaching effortlessly for the sky.'],
+        C: ['Celestial', 'You carry a calm, starlit majesty woven seamlessly with the warmth of noon.'],
+        D: ['Devoted', 'Loyal to what matters most, you turn faithfully toward truth, beauty, and light.'],
+        E: ['Effervescent', 'Your joy rises naturally, reviving weary hearts like morning sun on summer petals.'],
+        F: ['Fearless', 'Even when storms sweep the meadow, your roots hold firm and your crown stays unbroken.'],
+        G: ['Gilded', 'Everything you touch with care transforms into something richer and warmer.'],
+        H: ['Heliotropic', 'You possess an inner compass that always knows how to find the brightest path forward.'],
+        I: ['Incandescent', 'You do not merely reflect light—you generate your own quiet, radiant glow.'],
+        J: ['Jubilant', 'A living celebration of warmth, laughter, and unapologetic aliveness.'],
+        K: ['Kindred', 'People feel instantly at home in your warmth, as if stepping into a sunlit courtyard.'],
+        L: ['Luminous', 'Clarity and elegance follow you, turning shadows into soft golden contrast.'],
+        M: ['Magnetic', 'Without ever forcing attention, you draw wonder and admiration effortlessly.'],
+        N: ['Noble', 'You stand tall with quiet dignity, crowned in honesty and grace.'],
+        O: ['Opulent', 'Rich in empathy, imagination, and the golden abundance of an open heart.'],
+        P: ['Poetic', 'Your life moves with the symmetry of a Fibonacci spiral—intentional and breathtaking.'],
+        Q: ['Quintessential', 'Pure, unrepeatable essence—there is no other bloom in the field quite like you.'],
+        R: ['Resplendent', 'Dazzling in spirit, bold in kindness, and unforgettable in presence.'],
+        S: ['Solar', 'A natural source of energy, courage, and renewal for yourself and those around you.'],
+        T: ['Transcendent', 'You rise gracefully above the noise, anchored in timeless beauty.'],
+        U: ['Unyielding', 'Gentle in petal yet unbreakable in stem—true resilience dressed in gold.'],
+        V: ['Velvet-Gold', 'A rare harmony of soft compassion and striking, confident brilliance.'],
+        W: ['Wondrous', 'You keep the spark of curiosity alive, finding magic in every sunrise.'],
+        X: ['Xanthic', 'Adorned in the rarest shade of sunlit amber—distinctive and extraordinary.'],
+        Y: ['Yielding-Light', 'Generous with your warmth, leaving every place brighter than you found it.'],
+        Z: ['Zenith', 'Destined for high skies, peak clarity, and your most radiant chapter yet.']
+      };
+
+      const ORACLE_DECK = {
+        radiance: [
+          (n) => `${n}, you were crafted like liquid gold poured into morning light—never apologize for how brightly you illuminate the room.`,
+          (n) => `When the world forgets the warmth of summer, ${n}, your presence reminds it how effortlessly a sunflower commands the sky.`,
+          (n) => `Stand in your full brilliance today, ${n}. The sun does not dim itself to make shadows more comfortable.`,
+          (n) => `Dear ${n}, every golden spiral in nature echoes the same promise: your most radiant season is unfolding right before you.`,
+          (n) => `Wherever your footsteps land, ${n}, quiet seeds of hope awaken—you carry daylight in your very name.`
+        ],
+        resilience: [
+          (n) => `Heavy rain only deepens a sunflower’s roots, ${n}. What tried to bend you has only prepared you to tower above the field.`,
+          (n) => `${n}, remember this secret of the meadow: when the sun hides behind clouds, sunflowers turn to face one another—and you are that strength for others.`,
+          (n) => `Your stem is stronger than any storm passing through, ${n}. Keep rising; the horizon belongs to those who refuse to wilt.`,
+          (n) => `Even through velvet-dark nights, ${n}, the sunflower remembers where east lies. Trust your resilience—dawn is already on its way.`,
+          (n) => `You have survived every winter that doubted your bloom, ${n}. Now watch how fearlessly you claim the sun.`
+        ],
+        serenity: [
+          (n) => `Let your shoulders soften, ${n}. Like a sunflower swaying in warm dusk air, you do not need to hurry to be magnificent.`,
+          (n) => `Peace is waiting in the quiet spaces between your thoughts, ${n}—bask in the golden hour and let the world rush past.`,
+          (n) => `Nothing in nature blooms in panic, ${n}. Trust the unhurried geometry of your life; every petal opens right on time.`,
+          (n) => `May today wrap around you like warm amber silk, ${n}, bringing gentle clarity and effortless calm.`,
+          (n) => `Pause and breathe in the sunlight, ${n}. Simply being who you are is already a masterpiece.`
+        ],
+        mystique: [
+          (n) => `${n}, you are a velvet eclipse rimmed in molten gold—half sunlit wonder, half midnight poetry.`,
+          (n) => `Hidden inside every sunflower is the secret mathematics of the cosmos, ${n}; your soul carries that same rare, magnetic design.`,
+          (n) => `Some flowers bloom for the crowd, ${n}, but the rarest ones converse directly with the sun and stars. You are the latter.`,
+          (n) => `Follow the golden intuition humming beneath your ribs, ${n}—it knows pathways no ordinary map has ever drawn.`,
+          (n) => `Between the final ember of twilight and the first ray of dawn, ${n}, your magic quietly reshapes the world.`
+        ]
+      };
+
+      const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
+
+      function playChime(mode = 'soft') {
+        if (!state.audioOn) return;
+        try {
+          const ac = getAudioContext();
+          if (!ac) return;
+
+          const chords = {
+            key: [587.33],
+            soft: [440, 554.37, 659.25],
+            grand: [293.66, 440, 554.37, 659.25, 880, 1108.73]
+          };
+          const notes = chords[mode] || chords.soft;
+          const now = ac.currentTime;
+
+          notes.forEach((freq, i) => {
+            const osc = ac.createOscillator();
+            const gain = ac.createGain();
+            osc.type = mode === 'key' ? 'triangle' : 'sine';
+            const t = now + i * (mode === 'grand' ? 0.075 : 0.05);
+            osc.frequency.setValueAtTime(freq, t);
+
+            const peak = mode === 'key' ? 0.018 : mode === 'grand' ? 0.065 : 0.04;
+            const dur = mode === 'key' ? 0.16 : mode === 'grand' ? 1.6 : 0.7;
+
+            gain.gain.setValueAtTime(0.0001, t);
+            gain.gain.exponentialRampToValueAtTime(peak, t + 0.025);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+            osc.connect(gain);
+            gain.connect(ac.destination);
+            osc.start(t);
+            osc.stop(t + dur + 0.05);
+          });
+        } catch (e) {}
+      }
+
+      /* -------------------------------------------------------------------
+       * 4. AMBIENT GOLDEN STARDUST & SUPERNOVA CANVAS (ATELIER)
+       * ------------------------------------------------------------------- */
+      const canvas = document.getElementById('solarCanvas');
+      const ctx = canvas.getContext('2d');
+      let dust = [];
+      let sparks = [];
+
+      function resizeCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+
+      function spawnDust() {
+        return {
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: Math.random() * 2 + 0.6,
+          vx: (Math.random() - 0.5) * 0.25,
+          vy: -Math.random() * 0.35 - 0.08,
+          alpha: Math.random() * 0.55 + 0.15,
+          pulse: Math.random() * Math.PI * 2
+        };
+      }
+
+      function burstSparks(x, y, count = 42) {
+        const palette = ['#FFF7D6', '#FFE89E', '#F5B82E', '#D99316'];
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = Math.random() * 6.5 + 1.5;
+          sparks.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            r: Math.random() * 3.2 + 1.2,
+            alpha: 1,
+            color: palette[Math.floor(Math.random() * palette.length)]
+          });
+        }
+      }
+
+      function renderCanvasLoop() {
+        if (!document.getElementById('atelierShell').classList.contains('hidden')) {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+          for (let i = 0; i < dust.length; i++) {
+            const d = dust[i];
+            d.x += d.vx;
+            d.y += d.vy;
+            d.pulse += 0.025;
+            if (d.y < -10) { d.y = canvas.height + 10; d.x = Math.random() * canvas.width; }
+            if (d.x < -10) d.x = canvas.width + 10;
+            if (d.x > canvas.width + 10) d.x = -10;
+
+            const a = d.alpha * (0.65 + 0.35 * Math.sin(d.pulse));
+            ctx.beginPath();
+            ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(245, 184, 46, ${a.toFixed(3)})`;
+            ctx.fill();
+          }
+
+          for (let i = sparks.length - 1; i >= 0; i--) {
+            const s = sparks[i];
+            s.x += s.vx;
+            s.y += s.vy;
+            s.vx *= 0.97;
+            s.vy *= 0.97;
+            s.alpha -= 0.018;
+            if (s.alpha <= 0) {
+              sparks.splice(i, 1);
+            } else {
+              ctx.beginPath();
+              ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+              ctx.fillStyle = s.color;
+              ctx.globalAlpha = s.alpha;
+              ctx.fill();
+              ctx.globalAlpha = 1;
+            }
+          }
+        }
+        requestAnimationFrame(renderCanvasLoop);
+      }
+
+      /* -------------------------------------------------------------------
+       * 5. GATEWAY LIVE-BLOOMING SUNFLOWER SVG
+       * ------------------------------------------------------------------- */
+      function initGatewaySunflower() {
+        const petalG = document.getElementById('gatewayPetals');
+        const seedG = document.getElementById('gatewaySeeds');
+        const ns = 'http://www.w3.org/2000/svg';
+
+        for (let i = 0; i < 24; i++) {
+          const angle = i * 15;
+          const p = document.createElementNS(ns, 'path');
+          p.setAttribute('d', 'M130 130 C119 88 122 36 130 12 C138 36 141 88 130 130 Z');
+          p.setAttribute('fill', 'url(#velvetPetal)');
+          p.setAttribute('opacity', i % 2 === 0 ? '0.96' : '0.78');
+          p.setAttribute('transform', `rotate(${angle} 130 130)`);
+          petalG.appendChild(p);
+        }
+
+        const goldenRad = 137.508 * (Math.PI / 180);
+        for (let n = 0; n < 85; n++) {
+          const r = 3.9 * Math.sqrt(n);
+          if (r > 35) continue;
+          const th = n * goldenRad;
+          const c = document.createElementNS(ns, 'circle');
+          c.setAttribute('cx', (130 + r * Math.cos(th)).toFixed(2));
+          c.setAttribute('cy', (130 + r * Math.sin(th)).toFixed(2));
+          c.setAttribute('r', '1.7');
+          c.setAttribute('fill', n % 2 === 0 ? '#F5B82E' : '#9A5B06');
+          seedG.appendChild(c);
+        }
+
+        updateGatewayBloom(0);
+      }
+
+      function updateGatewayBloom(charCount) {
+        const ratio = Math.min(1, charCount / 7);
+        const scale = 0.62 + ratio * 0.42;
+        const rotate = ratio * 38;
+        const petals = document.getElementById('gatewayPetals');
+        const glow = document.getElementById('gatewayGlow');
+        const badge = document.getElementById('bloomMeterBadge');
+
+        petals.style.transform = `scale(${scale.toFixed(3)}) rotate(${rotate.toFixed(1)}deg)`;
+        glow.style.opacity = (0.25 + ratio * 0.75).toFixed(2);
+        glow.style.transform = `scale(${(0.85 + ratio * 0.45).toFixed(2)})`;
+        badge.textContent = `${Math.round(ratio * 100)}% Bloom`;
+      }
+
+      /* -------------------------------------------------------------------
+       * 6. PERSONALIZATION, WELCOME CEREMONY & ORACLE DECK
+       * ------------------------------------------------------------------- */
+      function nameHash(str) {
+        let h = 0;
+        for (let i = 0; i < str.length; i++) h = (h * 33 + str.charCodeAt(i)) % 9973;
+        return h;
+      }
+
+      function cleanName(raw) {
+        return raw.trim().replace(/\s+/g, ' ').split(' ')
+          .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
+      }
+
+      function timeSalutation() {
+        const h = new Date().getHours();
+        if (h < 12) return { label: 'Dawn Edition', prefix: 'Good Morning,' };
+        if (h < 17) return { label: 'High Sun Edition', prefix: 'Radiant Greetings,' };
+        return { label: 'Velvet Dusk Edition', prefix: 'Golden Evening,' };
+      }
+
+      function buildUserQuotes(name, aura) {
+        const list = ORACLE_DECK[aura] || ORACLE_DECK.radiance;
+        const shift = nameHash(name) % list.length;
+        return [...list.slice(shift), ...list.slice(0, shift)].map(fn => fn(name));
+      }
+
+      function syncQuickAuraButtons() {
+        document.querySelectorAll('.quick-aura-btn').forEach(btn => {
+          const active = btn.dataset.quickAura === state.aura;
+          btn.className = active
+            ? 'quick-aura-btn px-2.5 py-1 rounded-full text-[10px] font-semibold transition-all bg-gold-400 text-obsidian-950'
+            : 'quick-aura-btn px-2.5 py-1 rounded-full text-[10px] font-semibold transition-all text-obsidian-700 dark:text-ivory-200/70 hover:text-gold-400';
+        });
+        document.getElementById('activeAuraStat').textContent = state.aura;
+      }
+
+      function renderOracleCard(direction = null) {
+        const card = document.getElementById('oracleQuoteCard');
+        const quoteText = document.getElementById('oracleQuoteText');
+        const cardLabel = document.getElementById('deckCardLabel');
+
+        const updateContent = () => {
+          const text = state.quotes[state.quoteIdx];
+          quoteText.textContent = `"${text}"`;
+          cardLabel.textContent = `Oracle Card ${ROMAN[state.quoteIdx] || state.quoteIdx + 1} • For ${state.name}`;
+          updateVaultSaveIcon();
+        };
+
+        if (!direction) {
+          updateContent();
+          return;
+        }
+
+        card.classList.add(direction === 'next' ? 'exit-left' : 'enter-right');
+        setTimeout(() => {
+          updateContent();
+          card.classList.remove('exit-left', 'enter-right');
+        }, 230);
+      }
+
+      function enterAtelierCeremony(rawName) {
+        const formatted = cleanName(rawName);
+        if (!formatted) {
+          toast('Inscribe your name first to awaken the sunflower.', 'ink_pen');
+          document.getElementById('guestNameInput').focus();
+          return;
+        }
+
+        state.name = formatted;
+        state.quotes = buildUserQuotes(formatted, state.aura);
+        state.quoteIdx = 0;
+
+        playChime('grand');
+        burstSparks(window.innerWidth / 2, window.innerHeight / 2, 85);
+
+        const overlay = document.getElementById('ceremonyOverlay');
+        const content = document.getElementById('ceremonyContent');
+        document.getElementById('ceremonyName').textContent = formatted;
+        const arch = ARCHETYPES[nameHash(formatted) % ARCHETYPES.length];
+        document.getElementById('ceremonyTagline').textContent = `${arch.title} • Entering the Golden Sanctuary`;
+
+        overlay.classList.remove('opacity-0', 'pointer-events-none');
+        content.classList.remove('scale-90');
+        content.classList.add('scale-100');
+
+        const sal = timeSalutation();
+        document.getElementById('oracleTimeLabel').textContent = sal.label;
+        document.getElementById('oracleWelcomePrefix').textContent = sal.prefix;
+        document.getElementById('oracleUserName').textContent = formatted;
+        document.getElementById('headerGuestName').textContent = formatted;
+        document.getElementById('constellationName').textContent = formatted;
+        document.getElementById('archetypeName').textContent = arch.title;
+        document.getElementById('oracleArchetypeDesc').textContent = arch.desc;
+        document.getElementById('goldenAngleStat').textContent = `${(137.5 + (nameHash(formatted) % 9) * 0.1).toFixed(1)}° Golden Arc`;
+        document.getElementById('studioUserWhisper').textContent = `${formatted}, every sunflower in this meadow turns toward your light.`;
+
+        syncQuickAuraButtons();
+        renderOracleCard(null);
+        renderNameConstellation(formatted);
+        renderVaultView();
+
+        setTimeout(() => {
+          document.getElementById('gatewayStage').classList.add('hidden');
+          document.getElementById('atelierWorkspace').classList.remove('hidden');
+          document.getElementById('atelierDock').classList.remove('hidden');
+          document.getElementById('guestStatusPill').classList.remove('hidden');
+          switchView('oracle');
+
+          overlay.classList.add('opacity-0', 'pointer-events-none');
+          content.classList.remove('scale-100');
+          content.classList.add('scale-90');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }, 1450);
+      }
+
+      /* -------------------------------------------------------------------
+       * 7. VIEW SWITCHER, NAME CONSTELLATION & LIVING SUN STUDIO
+       * ------------------------------------------------------------------- */
+      function switchView(viewId) {
+        state.activeView = viewId;
+        document.querySelectorAll('.stage-view').forEach(sec => {
+          sec.classList.toggle('active', sec.id === `view-${viewId}`);
+        });
+
+        document.querySelectorAll('.dock-btn').forEach(btn => {
+          const isAct = btn.dataset.view === viewId;
+          btn.classList.toggle('bg-gold-400', isAct);
+          btn.classList.toggle('text-obsidian-950', isAct);
+          btn.classList.toggle('text-obsidian-800', !isAct);
+          btn.classList.toggle('dark:text-ivory-200', !isAct);
+          btn.classList.toggle('hover:bg-gold-400/15', !isAct);
+        });
+
+        if (viewId === 'vault') renderVaultView();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function renderNameConstellation(name) {
+        const container = document.getElementById('constellationNodes');
+        container.innerHTML = '';
+        const letters = name.toUpperCase().replace(/[^A-Z]/g, '').split('').slice(0, 12);
+        if (!letters.length) letters.push('S', 'U', 'N');
+
+        function selectNode(idx) {
+          const ch = letters[idx];
+          const [word, desc] = VIRTUES[ch] || ['Luminous', 'Carrying an extraordinary golden warmth.'];
+          document.getElementById('selectedLetterBadge').textContent = ch;
+          document.getElementById('selectedVirtueWord').textContent = word;
+          document.getElementById('selectedVirtueDesc').textContent = desc;
+          document.getElementById('selectedLetterIndex').textContent = `Petal ${idx + 1} of ${letters.length} • ${name}`;
+
+          container.querySelectorAll('.constellation-node').forEach((n, i) => {
+            const act = i === idx;
+            n.classList.toggle('bg-gold-400', act);
+            n.classList.toggle('text-obsidian-950', act);
+            n.classList.toggle('scale-110', act);
+            n.classList.toggle('shadow-[0_0_25px_rgba(245,184,46,0.55)]', act);
+            n.classList.toggle('atelier-panel', !act);
+            n.classList.toggle('text-gold-600', !act);
+            n.classList.toggle('dark:text-gold-300', !act);
+          });
+        }
+
+        letters.forEach((ch, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'constellation-node w-12 h-12 sm:w-14 sm:h-14 rounded-2xl border border-gold-400/40 font-display text-2xl font-bold flex items-center justify-center transition-all duration-300 hover:border-gold-400 active:scale-95';
+          btn.textContent = ch;
+          btn.addEventListener('click', (e) => {
+            selectNode(idx);
+            playChime('key');
+            const rect = e.currentTarget.getBoundingClientRect();
+            burstSparks(rect.left + rect.width / 2, rect.top + rect.height / 2, 16);
+          });
+          container.appendChild(btn);
+        });
+
+        selectNode(0);
+      }
+
+      function initLivingSunStudio() {
+        const flowersEl = document.getElementById('studioFlowers');
+        const heights = [105, 145, 175, 135, 95];
+
+        flowersEl.innerHTML = '';
+        heights.forEach((h, idx) => {
+          const col = document.createElement('div');
+          col.className = `flex flex-col items-center ${idx === 0 || idx === 4 ? 'hidden sm:flex' : 'flex'}`;
+          col.innerHTML = `
+            <div class="studio-head transition-transform duration-150 ease-out origin-bottom">
+              <svg width="76" height="76" viewBox="0 0 100 100" class="drop-shadow-[0_6px_16px_rgba(0,0,0,0.55)]">
+                ${Array.from({ length: 14 }, (_, i) =>
+                  `<ellipse cx="50" cy="18" rx="7" ry="20" fill="${i % 2 === 0 ? '#FFD25A' : '#D99316'}" transform="rotate(${(360 / 14) * i} 50 50)" />`
+                ).join('')}
+                <circle cx="50" cy="50" r="18" fill="#1E1106" stroke="#F5B82E" stroke-width="2" />
+              </svg>
+            </div>
+            <div class="w-2 bg-gradient-to-b from-amber-700 to-stone-900 -mt-2 rounded-t-full relative" style="height:${h}px;">
+              <div class="w-5 h-2.5 bg-amber-800/80 rounded-full absolute top-1/3 -left-4 -rotate-12"></div>
+              <div class="w-5 h-2.5 bg-amber-700/80 rounded-full absolute top-1/2 left-1.5 rotate-12"></div>
+            </div>
+          `;
+          flowersEl.appendChild(col);
+        });
+
+        const stage = document.getElementById('skyPlayground');
+        const sunOrb = document.getElementById('draggableSun');
+        const hud = document.getElementById('studioTimeHud');
+        let dragging = false;
+
+        function moveSunTo(clientX, clientY) {
+          const rect = stage.getBoundingClientRect();
+          const px = Math.max(0.06, Math.min(0.94, (clientX - rect.left) / rect.width));
+          const py = Math.max(0.12, Math.min(0.62, (clientY - rect.top) / rect.height));
+
+          sunOrb.style.left = `${(px * 100).toFixed(1)}%`;
+          sunOrb.style.top = `${(py * 100).toFixed(1)}%`;
+
+          const glowTone = px < 0.3 ? '#5E2B14' : px > 0.7 ? '#4E1F10' : '#57360A';
+          stage.style.background = `radial-gradient(circle at ${(px * 100).toFixed(1)}% ${(py * 100).toFixed(1)}%, ${glowTone} 0%, #160F08 62%, #0A0704 100%)`;
+
+          const tiltDeg = (px - 0.5) * 76;
+          document.querySelectorAll('.studio-head').forEach(head => {
+            head.style.transform = `rotate(${tiltDeg.toFixed(1)}deg)`;
+          });
+
+          const phase = px < 0.3 ? 'Eastern Dawn' : px > 0.7 ? 'Amber Twilight' : 'Zenith Gold';
+          hud.innerHTML = `<span class="material-symbols-rounded text-sm">wb_sunny</span> ${phase}`;
+        }
+
+        stage.addEventListener('pointerdown', (e) => {
+          if (e.target.closest('#scatterWishesBtn')) return;
+          dragging = true;
+          moveSunTo(e.clientX, e.clientY);
+        });
+        window.addEventListener('pointermove', (e) => {
+          if (dragging) moveSunTo(e.clientX, e.clientY);
+        });
+        window.addEventListener('pointerup', () => { dragging = false; });
+
+        document.getElementById('scatterWishesBtn').addEventListener('click', () => {
+          const rect = stage.getBoundingClientRect();
+          burstSparks(rect.left + rect.width / 2, rect.top + rect.height / 2, 55);
+          playChime('soft');
+          toast(`Golden seeds scattered for ${state.name || 'you'}!`, 'auto_awesome');
+        });
+      }
+
+      /* -------------------------------------------------------------------
+       * 8. VAULT, SPEECH, COPY & GOLD-FOIL KEEPSAKE DOWNLOAD
+       * ------------------------------------------------------------------- */
+      function persistVault() {
+        try { localStorage.setItem('solaris_vault_v2', JSON.stringify(state.vault)); } catch (e) {}
+        const badge = document.getElementById('dockVaultCount');
+        if (state.vault.length > 0) {
+          badge.textContent = state.vault.length;
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      }
+
+      function updateVaultSaveIcon() {
+        const curr = state.quotes[state.quoteIdx];
+        const saved = state.vault.some(v => v.text === curr);
+        document.getElementById('vaultSaveIcon').textContent = saved ? 'bookmark_added' : 'bookmark_add';
+      }
+
+      function toggleVaultSave() {
+        const text = state.quotes[state.quoteIdx];
+        if (!text) return;
+        const idx = state.vault.findIndex(v => v.text === text);
+        if (idx > -1) {
+          state.vault.splice(idx, 1);
+          toast('Removed from your Golden Vault.', 'bookmark_remove');
+        } else {
+          state.vault.unshift({
+            text,
+            name: state.name,
+            aura: state.aura,
+            date: new Date().toLocaleDateString()
+          });
+          playChime('soft');
+          toast('Preserved in your Golden Vault!', 'bookmark_added');
+        }
+        persistVault();
+        updateVaultSaveIcon();
+      }
+
+      function renderVaultView() {
+        const grid = document.getElementById('vaultGrid');
+        if (state.vault.length === 0) {
+          grid.innerHTML = `
+            <div class="col-span-full text-center py-16 atelier-panel rounded-3xl border border-gold-400/25">
+              <span class="material-symbols-rounded text-5xl text-gold-400/45 mb-3 block">bookmarks</span>
+              <p class="font-display text-2xl italic mb-1">Your Golden Vault is quiet</p>
+              <p class="text-xs text-obsidian-700/60 dark:text-ivory-200/55">Bookmark any quote from the Oracle to preserve it here.</p>
+            </div>
+          `;
+          return;
+        }
+
+        grid.innerHTML = '';
+        state.vault.forEach((item, idx) => {
+          const el = document.createElement('article');
+          el.className = 'atelier-panel border border-gold-400/30 rounded-3xl p-6 flex flex-col justify-between gap-4 shadow-lg';
+          el.innerHTML = `
+            <p class="font-display text-xl italic leading-snug text-obsidian-950 dark:text-ivory-50">"${item.text}"</p>
+            <div class="flex items-center justify-between pt-3 border-t border-gold-400/15 text-xs text-obsidian-700/65 dark:text-ivory-200/60">
+              <span>${item.name} • <span class="capitalize">${item.aura}</span></span>
+              <div class="flex items-center gap-1">
+                <button data-vcopy="${idx}" class="p-2 rounded-full hover:bg-gold-400/15 text-gold-600 dark:text-gold-300" title="Copy">
+                  <span class="material-symbols-rounded text-base">content_copy</span>
+                </button>
+                <button data-vdel="${idx}" class="p-2 rounded-full hover:bg-red-500/15 text-red-500" title="Remove">
+                  <span class="material-symbols-rounded text-base">delete</span>
+                </button>
+              </div>
+            </div>
+          `;
+          grid.appendChild(el);
+        });
+
+        grid.querySelectorAll('[data-vcopy]').forEach(b => {
+          b.addEventListener('click', () => {
+            const it = state.vault[Number(b.dataset.vcopy)];
+            if (it) copySafely(`"${it.text}" — SOLARIS Atelier`);
+          });
+        });
+
+        grid.querySelectorAll('[data-vdel]').forEach(b => {
+          b.addEventListener('click', () => {
+            state.vault.splice(Number(b.dataset.vdel), 1);
+            persistVault();
+            updateVaultSaveIcon();
+            renderVaultView();
+          });
+        });
+      }
+
+      function copySafely(str) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = str;
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          toast('Copied to clipboard!', 'check_circle');
+        } catch (e) {
+          toast('Unable to copy automatically.', 'error');
+        }
+      }
+
+      function speakCurrentQuote() {
+        const text = state.quotes[state.quoteIdx];
+        if (!text || !('speechSynthesis' in window)) {
+          toast('Voice reading is not supported in this browser.', 'info');
+          return;
+        }
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.rate = 0.92;
+        utter.pitch = 1.02;
+        window.speechSynthesis.speak(utter);
+        toast('Reading your oracle aloud...', 'record_voice_over');
+      }
+
+      function exportGoldFoilCard() {
+        const text = state.quotes[state.quoteIdx];
+        if (!text) return;
+
+        const c = document.createElement('canvas');
+        c.width = 1200;
+        c.height = 800;
+        const g = c.getContext('2d');
+
+        const bg = g.createRadialGradient(600, 320, 40, 600, 400, 740);
+        bg.addColorStop(0, '#2B1D0E');
+        bg.addColorStop(0.55, '#130E09');
+        bg.addColorStop(1, '#090604');
+        g.fillStyle = bg;
+        g.fillRect(0, 0, 1200, 800);
+
+        g.strokeStyle = '#F5B82E';
+        g.lineWidth = 3;
+        g.strokeRect(42, 42, 1116, 716);
+        g.strokeStyle = 'rgba(245, 184, 46, 0.35)';
+        g.lineWidth = 1;
+        g.strokeRect(56, 56, 1088, 688);
+
+        g.fillStyle = '#FFD25A';
+        g.font = '600 18px Inter, sans-serif';
+        g.textAlign = 'center';
+        g.fillText(`SOLARIS VELVET SUN ATELIER   •   FOR ${state.name.toUpperCase()}`, 600, 138);
+
+        g.fillStyle = '#FCF9F2';
+        g.font = 'italic 600 44px "Cormorant Garamond", Georgia, serif';
+        const words = `"${text}"`.split(' ');
+        const lines = [];
+        let line = '';
+        for (const w of words) {
+          const test = line ? `${line} ${w}` : w;
+          if (g.measureText(test).width > 920) { lines.push(line); line = w; }
+          else line = test;
+        }
+        if (line) lines.push(line);
+
+        const lh = 60;
+        const startY = 400 - ((lines.length - 1) * lh) / 2;
+        lines.forEach((l, i) => g.fillText(l, 600, startY + i * lh));
+
+        g.fillStyle = '#D99316';
+        g.font = '500 20px Inter, sans-serif';
+        g.fillText(`— Dedicated to ${state.name} • Keep Turning Toward the Light`, 600, 680);
+
+        try {
+          const a = document.createElement('a');
+          a.download = `SOLARIS-Oracle-${state.name.replace(/\s+/g, '-')}.png`;
+          a.href = c.toDataURL('image/png');
+          a.click();
+          toast('Gold-foil keepsake downloaded!', 'download_done');
+        } catch (e) {
+          toast('Could not export image.', 'error');
+        }
+      }
+
+      function toast(msg, icon = 'wb_sunny') {
+        const stack = document.getElementById('toastStack');
+        const el = document.createElement('div');
+        el.className = 'pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl atelier-panel border border-gold-400/40 text-obsidian-950 dark:text-ivory-50 text-xs sm:text-sm font-medium shadow-2xl transform translate-x-6 opacity-0 transition-all duration-300';
+        el.innerHTML = `<span class="material-symbols-rounded text-gold-500 dark:text-gold-400 text-lg">${icon}</span><span>${msg}</span>`;
+        stack.appendChild(el);
+        requestAnimationFrame(() => el.classList.remove('translate-x-6', 'opacity-0'));
+        setTimeout(() => {
+          el.classList.add('translate-x-6', 'opacity-0');
+          setTimeout(() => el.remove(), 300);
+        }, 2700);
+      }
+
+      /* -------------------------------------------------------------------
+       * 9. TRANSITIONS BETWEEN LANDING STAGE & ATELIER SHELL
+       * ------------------------------------------------------------------- */
+      function enterAtelierFromLanding() {
+        const landing = document.getElementById('tapLandingStage');
+        const shell = document.getElementById('atelierShell');
+
+        playChime('soft');
+        landing.classList.add('landing-exit');
+
+        shell.classList.remove('hidden');
+        resizeCanvas();
+
+        setTimeout(() => {
+          landing.classList.add('hidden');
+          if (!state.name) {
+            document.getElementById('guestNameInput').focus();
+          }
+        }, 620);
+      }
+
+      function returnToTapLanding() {
+        const landing = document.getElementById('tapLandingStage');
+        const shell = document.getElementById('atelierShell');
+
+        landing.classList.remove('hidden');
+        requestAnimationFrame(() => {
+          landing.classList.remove('landing-exit');
+          tapEngine.bloom();
+        });
+
+        setTimeout(() => {
+          shell.classList.add('hidden');
+        }, 450);
+      }
+
+      /* -------------------------------------------------------------------
+       * 10. EVENT BINDINGS & INITIALIZATION
+       * ------------------------------------------------------------------- */
+      function bindEvents() {
+        // Transition from Landing to Atelier
+        document.getElementById('enterGatewayBtn').addEventListener('click', enterAtelierFromLanding);
+
+        // Return from Atelier to Landing
+        document.getElementById('returnToTapBtn').addEventListener('click', returnToTapLanding);
+
+        // Spotlight tracks cursor
+        const spot = document.getElementById('cursorSpotlight');
+        window.addEventListener('mousemove', (e) => {
+          spot.style.setProperty('--x', `${e.clientX}px`);
+          spot.style.setProperty('--y', `${e.clientY}px`);
+        });
+
+        // Live Blooming as user types their name
+        const nameInput = document.getElementById('guestNameInput');
+        nameInput.addEventListener('input', (e) => {
+          const len = e.target.value.trim().length;
+          updateGatewayBloom(len);
+          if (len > 0) playChime('key');
+        });
+
+        // Gateway Aura chips
+        document.querySelectorAll('.aura-chip').forEach(chip => {
+          chip.addEventListener('click', () => {
+            document.querySelectorAll('.aura-chip').forEach(c => {
+              c.className = 'aura-chip px-3 py-1.5 rounded-full text-[11px] font-semibold tracking-wide bg-gold-400/10 text-obsidian-800 dark:text-ivory-200 hover:bg-gold-400/20 transition-all';
+            });
+            chip.className = 'aura-chip active px-3 py-1.5 rounded-full text-[11px] font-semibold tracking-wide bg-gold-400 text-obsidian-950 transition-all';
+            state.aura = chip.dataset.aura;
+          });
+        });
+
+        // Gateway Form Submit
+        document.getElementById('atelierEntryForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          enterAtelierCeremony(nameInput.value);
+        });
+
+        // Quick Aura Switch inside Oracle Card
+        document.querySelectorAll('.quick-aura-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.aura = btn.dataset.quickAura;
+            state.quotes = buildUserQuotes(state.name, state.aura);
+            state.quoteIdx = 0;
+            syncQuickAuraButtons();
+            renderOracleCard('next');
+            playChime('soft');
+          });
+        });
+
+        // Oracle Deck Navigation
+        document.getElementById('nextQuoteBtn').addEventListener('click', (e) => {
+          state.quoteIdx = (state.quoteIdx + 1) % state.quotes.length;
+          renderOracleCard('next');
+          playChime('soft');
+          const r = e.currentTarget.getBoundingClientRect();
+          burstSparks(r.left + r.width / 2, r.top, 20);
+        });
+        document.getElementById('prevQuoteBtn').addEventListener('click', () => {
+          state.quoteIdx = (state.quoteIdx - 1 + state.quotes.length) % state.quotes.length;
+          renderOracleCard('prev');
+          playChime('soft');
+        });
+
+        // Oracle Utilities
+        document.getElementById('speakQuoteBtn').addEventListener('click', speakCurrentQuote);
+        document.getElementById('vaultSaveBtn').addEventListener('click', toggleVaultSave);
+        document.getElementById('copyOracleBtn').addEventListener('click', () => {
+          const t = state.quotes[state.quoteIdx];
+          if (t) copySafely(`"${t}" — SOLARIS Atelier`);
+        });
+        document.getElementById('exportFoilCardBtn').addEventListener('click', exportGoldFoilCard);
+
+        // Floating Dock Switcher
+        document.querySelectorAll('.dock-btn').forEach(btn => {
+          btn.addEventListener('click', () => switchView(btn.dataset.view));
+        });
+
+        // Return to Gateway / Change Name
+        const returnToGateway = () => {
+          document.getElementById('atelierWorkspace').classList.add('hidden');
+          document.getElementById('atelierDock').classList.add('hidden');
+          document.getElementById('guestStatusPill').classList.add('hidden');
+          document.getElementById('gatewayStage').classList.remove('hidden');
+          nameInput.focus();
+        };
+        document.getElementById('brandResetBtn').addEventListener('click', returnToGateway);
+        document.getElementById('headerEditNameBtn').addEventListener('click', returnToGateway);
+
+        // Audio Toggle (synced with Landing)
+        document.getElementById('audioToggleBtn').addEventListener('click', () => {
+          state.audioOn = !state.audioOn;
+          syncAudioUI();
+          toast(state.audioOn ? 'Atelier chimes enabled' : 'Sound muted', state.audioOn ? 'volume_up' : 'volume_off');
+        });
+
+        // Theme Toggle (Velvet Noir <-> Sunlit Ivory)
+        document.getElementById('themeToggleBtn').addEventListener('click', () => {
+          const isDark = document.documentElement.classList.toggle('dark');
+          document.getElementById('themeIcon').textContent = isDark ? 'light_mode' : 'dark_mode';
+        });
+      }
+
+      window.addEventListener('load', () => {
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+        dust = Array.from({ length: 42 }, spawnDust);
+        renderCanvasLoop();
+
+        initGatewaySunflower();
+        initLivingSunStudio();
+        persistVault();
+        syncAudioUI();
+        bindEvents();
+      });
+    })();
+  </script>
+</body>
+</html>
